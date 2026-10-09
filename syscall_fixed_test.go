@@ -15,6 +15,7 @@ import (
 
 	"bnema.dev/purego"
 	"bnema.dev/purego/internal/load"
+	"bnema.dev/purego/internal/testlib"
 )
 
 //go:noinline
@@ -35,7 +36,7 @@ func writeDeep(sym uintptr, depth int) bool {
 
 func TestSyscall6PointerLiveness(t *testing.T) {
 	libFile := filepath.Join(t.TempDir(), "libbenchmark.so")
-	if err := buildSharedLib(t, "CC", libFile, filepath.Join("testdata", "benchmarktest", "benchmark.c")); err != nil {
+	if err := testlib.BuildSharedLib(t, "CC", libFile, filepath.Join("testdata", "benchmarktest", "benchmark.c")); err != nil {
 		t.Fatal(err)
 	}
 	lib, err := load.OpenLibrary(libFile)

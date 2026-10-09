@@ -12,11 +12,12 @@ import (
 
 	"bnema.dev/purego"
 	"bnema.dev/purego/internal/load"
+	"bnema.dev/purego/internal/testlib"
 )
 
 func TestRegisterFuncStringSliceAndArray(t *testing.T) {
 	libFileName := filepath.Join(t.TempDir(), "slicetest.so")
-	if err := buildSharedLib(t, "CC", libFileName, filepath.Join("testdata", "slicetest", "slice_test.c")); err != nil {
+	if err := testlib.BuildSharedLib(t, "CC", libFileName, filepath.Join("testdata", "slicetest", "slice_test.c")); err != nil {
 		t.Fatal(err)
 	}
 	lib, err := load.OpenLibrary(libFileName)
