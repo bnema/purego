@@ -17,8 +17,8 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/bnema/purego"
-	"github.com/bnema/purego/internal/load"
+	"bnema.dev/purego"
+	"bnema.dev/purego/internal/load"
 )
 
 func TestRegisterFunc_structArgs(t *testing.T) {

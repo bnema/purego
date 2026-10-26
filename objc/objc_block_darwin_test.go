@@ -8,8 +8,8 @@ import (
 	"structs"
 	"testing"
 
-	"github.com/bnema/purego"
-	"github.com/bnema/purego/objc"
+	"bnema.dev/purego"
+	"bnema.dev/purego/objc"
 )
 
 func ExampleNewBlock() {

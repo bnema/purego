@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/bnema/purego"
+	"bnema.dev/purego"
 )
 
 func TestSyscallSelf(t *testing.T) {

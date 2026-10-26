@@ -5,7 +5,7 @@
 
 package load
 
-import "github.com/bnema/purego"
+import "bnema.dev/purego"
 
 func OpenLibrary(name string) (uintptr, error) {
 	return purego.Dlopen(name, purego.RTLD_NOW|purego.RTLD_GLOBAL)

@@ -12,8 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/bnema/purego"
-	"github.com/bnema/purego/objc"
+	"bnema.dev/purego"
+	"bnema.dev/purego/objc"
 )
 
 var superTestClassID atomic.Uint64

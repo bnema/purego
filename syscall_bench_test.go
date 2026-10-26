@@ -10,8 +10,8 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/bnema/purego"
-	"github.com/bnema/purego/internal/load"
+	"bnema.dev/purego"
+	"bnema.dev/purego/internal/load"
 )
 
 // BenchmarkCallingMethods compares RegisterFunc, SyscallN, and Callback methods

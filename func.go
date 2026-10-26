@@ -14,7 +14,7 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/bnema/purego/internal/strings"
+	"bnema.dev/purego/internal/strings"
 )
 
 const (

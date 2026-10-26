@@ -3,7 +3,7 @@
 
 package purego
 
-import "github.com/bnema/purego/internal/cgo"
+import "bnema.dev/purego/internal/cgo"
 
 // Source for constants: https://android.googlesource.com/platform/bionic/+/refs/heads/main/libc/include/dlfcn.h
 

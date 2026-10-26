@@ -8,7 +8,7 @@ package purego_test
 import (
 	"testing"
 
-	"github.com/bnema/purego"
+	"bnema.dev/purego"
 )
 
 func TestUnrefCallback(t *testing.T) {

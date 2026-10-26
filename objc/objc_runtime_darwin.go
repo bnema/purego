@@ -18,8 +18,8 @@ import (
 	"unicode"
 	"unsafe"
 
-	"github.com/bnema/purego"
-	"github.com/bnema/purego/internal/strings"
+	"bnema.dev/purego"
+	"bnema.dev/purego/internal/strings"
 )
 
 var hostLayoutType = reflect.TypeFor[structs.HostLayout]()

@@ -19,7 +19,7 @@ import (
 	"time"
 	"unsafe"
 
-	internalstrings "github.com/bnema/purego/internal/strings"
+	internalstrings "bnema.dev/purego/internal/strings"
 )
 
 var syscallXABI0 uintptr
@@ -279,7 +279,7 @@ func classifyCallbackStack(stack string) (family, stackKey string) {
 		if line == "" || strings.HasPrefix(line, "goroutine ") || strings.Contains(line, "runtime/debug.Stack") || strings.Contains(line, "recordCallbackLedger") || strings.Contains(line, "traceCallbackAllocation") {
 			continue
 		}
-		if strings.Contains(line, "github.com/bnema/purego.") || strings.Contains(line, "github.com/ebitengine/purego.") {
+		if strings.Contains(line, "bnema.dev/purego.") || strings.Contains(line, "github.com/ebitengine/purego.") {
 			continue
 		}
 		if strings.HasPrefix(strings.TrimSpace(line), "/") || strings.HasPrefix(strings.TrimSpace(line), "../") {
@@ -310,7 +310,7 @@ func classifyCallbackFamily(s string) string {
 		return "puregotk"
 	case strings.Contains(s, "dumber"):
 		return "dumber"
-	case strings.Contains(s, "github.com/bnema/purego") || strings.Contains(s, "/purego/"):
+	case strings.Contains(s, "bnema.dev/purego") || strings.Contains(s, "/purego/"):
 		return "purego"
 	default:
 		return "unknown"

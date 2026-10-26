@@ -13,8 +13,8 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/bnema/purego"
-	"github.com/bnema/purego/internal/load"
+	"bnema.dev/purego"
+	"bnema.dev/purego/internal/load"
 )
 
 //go:noinline

@@ -6,7 +6,7 @@
 package main
 
 import (
-	_ "github.com/bnema/purego"
+	_ "bnema.dev/purego"
 )
 
 import "C"

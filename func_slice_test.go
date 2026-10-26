@@ -10,8 +10,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/bnema/purego"
-	"github.com/bnema/purego/internal/load"
+	"bnema.dev/purego"
+	"bnema.dev/purego/internal/load"
 )
 
 func TestRegisterFuncStringSliceAndArray(t *testing.T) {

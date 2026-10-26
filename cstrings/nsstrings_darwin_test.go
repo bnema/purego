@@ -6,8 +6,8 @@ package cstrings_test
 import (
 	"testing"
 
-	"github.com/bnema/purego/cstrings"
-	"github.com/bnema/purego/objc"
+	"bnema.dev/purego/cstrings"
+	"bnema.dev/purego/objc"
 )
 
 func TestNSStringToString(t *testing.T) {

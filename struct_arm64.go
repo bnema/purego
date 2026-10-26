@@ -11,7 +11,7 @@ import (
 	stdstrings "strings"
 	"unsafe"
 
-	"github.com/bnema/purego/internal/strings"
+	"bnema.dev/purego/internal/strings"
 )
 
 // structReturnInMemory always reports false on arm64: a struct returned in

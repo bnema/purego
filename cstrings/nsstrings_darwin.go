@@ -6,9 +6,9 @@ package cstrings
 import (
 	"fmt"
 
-	"github.com/bnema/purego"
-	"github.com/bnema/purego/internal/strings"
-	"github.com/bnema/purego/objc"
+	"bnema.dev/purego"
+	"bnema.dev/purego/internal/strings"
+	"bnema.dev/purego/objc"
 )
 
 var (

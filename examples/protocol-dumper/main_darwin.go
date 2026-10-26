@@ -24,7 +24,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/bnema/purego/objc"
+	"bnema.dev/purego/objc"
 )
 
 var protocols = []string{
@@ -79,7 +79,7 @@ package main
 import (
 	"log"
 
-	"github.com/bnema/purego/objc"
+	"bnema.dev/purego/objc"
 )
 
 func init() {

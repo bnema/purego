@@ -6,7 +6,7 @@
 package purego
 
 import (
-	"github.com/bnema/purego/internal/cgo"
+	"bnema.dev/purego/internal/cgo"
 )
 
 var syscallXABI0 = uintptr(cgo.SyscallXABI0)

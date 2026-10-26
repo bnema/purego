@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"runtime"
 
-	"github.com/bnema/purego"
+	"bnema.dev/purego"
 )
 
 func getSystemLibrary() string {

@@ -15,5 +15,5 @@ package purego
 import (
 	_ "runtime/cgo"
 
-	_ "github.com/bnema/purego/internal/cgo"
+	_ "bnema.dev/purego/internal/cgo"
 )

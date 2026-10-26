@@ -7,8 +7,8 @@ import (
 	"runtime"
 	"structs"
 
-	"github.com/bnema/purego"
-	"github.com/bnema/purego/objc"
+	"bnema.dev/purego"
+	"bnema.dev/purego/objc"
 )
 
 const (

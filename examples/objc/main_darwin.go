@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/bnema/purego/objc"
+	"bnema.dev/purego/objc"
 )
 
 var (
