@@ -80,3 +80,44 @@ func TestSyscall6PointerLiveness(t *testing.T) {
 		t.Fatalf("heap value = %d", *heap)
 	}
 }
+
+func TestSyscallF6(t *testing.T) {
+	if runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64" {
+		t.Skip("SyscallF6 requires amd64 or arm64")
+	}
+	libcName, err := getSystemLibrary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	libc, err := load.OpenLibrary(libcName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer load.CloseLibrary(libc)
+	sym, err := purego.Dlsym(libc, "strtod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		input string
+		want  float64
+	}{{"1.5", 1.5}, {"-0.25", -0.25}} {
+		t.Run(tc.input, func(t *testing.T) {
+			input := append([]byte(tc.input), 0)
+			var end uintptr
+			call := func() {
+				got := purego.SyscallF6(sym, uintptr(unsafe.Pointer(&input[0])), uintptr(unsafe.Pointer(&end)), 0, 0, 0, 0)
+				if got != tc.want {
+					t.Fatalf("SyscallF6(strtod, %q) = %v, want %v", tc.input, got, tc.want)
+				}
+			}
+			call() // Warm the argument pool before measuring.
+			allocs := testing.AllocsPerRun(1000, call)
+			t.Logf("AllocsPerRun = %v", allocs)
+			if allocs != 0 {
+				t.Fatalf("AllocsPerRun = %v, want 0", allocs)
+			}
+			runtime.KeepAlive(input)
+		})
+	}
+}

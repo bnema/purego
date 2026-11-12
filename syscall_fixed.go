@@ -6,6 +6,7 @@
 package purego
 
 import (
+	"math"
 	"runtime"
 	"unsafe"
 )
@@ -38,6 +39,31 @@ func Syscall15(fn, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, 
 	r1, r2, err = s.a1, s.a2, s.a3
 	thePool.Put(s)
 	return r1, r2, err
+}
+
+// SyscallF6 calls fn with up to six integer-class arguments and returns its
+// float64 result. Unused arguments must be 0. Float arguments are not supported.
+// It does not allocate per call once its argument pool is warm. Like Syscall15,
+// pointer-derived uintptr arguments keep their objects alive and cause them to
+// escape; the C function must not retain those pointers after returning.
+// SyscallF6 is supported only on non-Windows amd64 and arm64 platforms and
+// panics with "not supported" on other platforms.
+//
+//go:uintptrescapes
+func SyscallF6(fn, a1, a2, a3, a4, a5, a6 uintptr) float64 {
+	if runtime.GOOS == "windows" || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
+		panic("not supported")
+	}
+	if fn == 0 {
+		panic("purego: fn is nil")
+	}
+	// Keep the arguments off the goroutine stack, which a Go callback can move.
+	s := thePool.Get().(*syscallArgs)
+	*s = syscallArgs{fn: fn, a1: a1, a2: a2, a3: a3, a4: a4, a5: a5, a6: a6}
+	runtime_cgocall(syscallXABI0, unsafe.Pointer(s))
+	result := math.Float64frombits(uint64(s.f1))
+	thePool.Put(s)
+	return result
 }
 
 // Syscall6 is Syscall15 with six arguments. Like Syscall15, pointer-derived
