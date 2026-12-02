@@ -287,6 +287,11 @@ func RegisterFunc(fptr any, cfn uintptr) {
 		if runtime.GOARCH == "arm64" || runtime.GOOS != "windows" {
 			// Windows arm64 uses the same calling convention as macOS and Linux
 			addStack = func(x uintptr) {
+				// Registration estimates the stack size; keep a mismatch from
+				// writing past sysargs.
+				if numOfIntegerRegisters()+numStack >= maxArgs {
+					panic("purego: too many stack arguments")
+				}
 				sysargs[numOfIntegerRegisters()+numStack] = x
 				numStack++
 			}
@@ -788,6 +793,16 @@ func estimateStackBytes(ty reflect.Type) int {
 	for i := range ty.NumIn() {
 		arg := ty.In(i)
 		size := int(arg.Size())
+		align := arg.Align()
+		switch arg.Kind() {
+		case reflect.String, reflect.Slice, reflect.Array, reflect.Func:
+			// collectStackArgs passes these as one C pointer.
+			size, align = 8, 8
+		case reflect.Struct:
+			if size >= 8 {
+				align = 8
+			}
+		}
 
 		// Check if this goes to register or stack
 		usesInt := arg.Kind() != reflect.Float32 && arg.Kind() != reflect.Float64
@@ -796,6 +811,10 @@ func estimateStackBytes(ty reflect.Type) int {
 		} else if !usesInt && numFloats < numOfFloatRegisters() {
 			numFloats++
 		} else {
+			// Align each argument as bundleStackArgs does.
+			if rem := stackBytes % align; rem != 0 {
+				stackBytes += align - rem
+			}
 			stackBytes += size
 		}
 	}

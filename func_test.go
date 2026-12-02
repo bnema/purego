@@ -772,6 +772,41 @@ func TestABI_TooManyArguments(t *testing.T) {
 		f()
 	}
 
+	// The Darwin arm64 estimate must match the layout bundleStackArgs packs.
+	t.Run("estimate_stack_bytes_matches_darwin_packing", func(t *testing.T) {
+		if unsafe.Sizeof(uintptr(0)) != 8 {
+			t.Skip("layout assumes 8-byte pointers")
+		}
+		// Fill the integer registers so the remaining arguments spill.
+		sig := func(spilled ...reflect.Type) reflect.Type {
+			var in []reflect.Type
+			for range purego.NumOfIntegerRegisters() {
+				in = append(in, reflect.TypeFor[int]())
+			}
+			return reflect.FuncOf(append(in, spilled...), nil, false)
+		}
+		i32 := reflect.TypeFor[int32]()
+		for _, tc := range []struct {
+			name string
+			ty   reflect.Type
+			want int
+		}{
+			// A spilled array is one pointer, not its 256 bytes.
+			{"large_array_is_one_pointer", sig(reflect.TypeFor[[256]byte]()), 8},
+			// Each pointer after an int32 starts on an 8-byte boundary.
+			{"pointer_after_int32_is_aligned", sig(i32, reflect.TypeFor[[1]byte](), i32, reflect.TypeFor[[]string]()), 32},
+			// Small integers pack tightly.
+			{"int32s_pack", sig(i32, i32, i32), 16},
+			{"no_stack", sig(), 0},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				if got := purego.EstimateStackBytes(tc.ty); got != tc.want {
+					t.Errorf("EstimateStackBytes = %d, want %d", got, tc.want)
+				}
+			})
+		}
+	})
+
 	// 33 int64 parameters exceeds maxArgs=32.
 	t.Run("registerfunc_33_int64_exceeds_limit", func(t *testing.T) {
 		mustPanic(t, "purego: too many stack arguments", func() {
