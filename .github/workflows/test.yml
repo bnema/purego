@@ -68,7 +68,7 @@ jobs:
           # gcflags -std is necessary to make fakecgo the Cgo for
           # FreeBSD to add the symbols that libc.so depends on.
           env GOOS=freebsd GOARCH=amd64 go build -gcflags="bnema.dev/purego/internal/fakecgo=-std" -v ./...
-          env GOOS=freebsd GOARCH=arm64 go build -gcflags="bnema.dev/purego/internal/fakecgo=-std" -v ./...          
+          env GOOS=freebsd GOARCH=arm64 go build -gcflags="bnema.dev/purego/internal/fakecgo=-std" -v ./...
           
           # Check cross-compiling illumos binaries.
           env GOOS=illumos GOARCH=amd64 go build -v ./...
@@ -423,6 +423,7 @@ jobs:
           "$CC" -shared -Wall -Werror -fPIC -o prebuilt/libcbtest.so testdata/libcbtest/callback_test.c
           "$CC" -shared -Wall -Werror -fPIC -o prebuilt/abitest.so testdata/abitest/abi_test.c
           "$CC" -shared -Wall -Werror -fPIC -o prebuilt/slicetest.so testdata/slicetest/slice_test.c
+          "$CC" -shared -Wall -Werror -fPIC -o prebuilt/libbenchmark.so testdata/benchmarktest/benchmark.c
           env GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC="$CC" go test -c -o purego.test .
 
       - name: Enable KVM
