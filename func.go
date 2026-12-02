@@ -488,6 +488,33 @@ func RegisterFunc(fptr any, cfn uintptr) {
 	fn.Set(v)
 }
 
+// sliceOrArrayPointer returns the C pointer passed for a slice or array
+// argument. Slices pass their backing array, []string passes a
+// NULL-terminated char** array, and arrays pass a pointer to a copy because C
+// array parameters decay to pointers. Values that must stay alive during the
+// call are appended to keepAlive. A plain slice is kept alive by the args
+// slice of the caller.
+func sliceOrArrayPointer(v reflect.Value, keepAlive []any) (unsafe.Pointer, []any) {
+	if v.Kind() == reflect.Array {
+		tmp := reflect.New(v.Type())
+		tmp.Elem().Set(v)
+		keepAlive = append(keepAlive, tmp)
+		return tmp.UnsafePointer(), keepAlive
+	}
+	if v.Type().Elem().Kind() != reflect.String {
+		return v.UnsafePointer(), keepAlive
+	}
+	if v.IsNil() {
+		return nil, keepAlive
+	}
+	res := make([]*byte, v.Len()+1)
+	for i := range v.Len() {
+		res[i] = strings.CString(v.Index(i).String())
+	}
+	keepAlive = append(keepAlive, res)
+	return unsafe.Pointer(&res[0]), keepAlive
+}
+
 func addValue(v reflect.Value, keepAlive []any, addInt func(x uintptr), addFloat func(x uintptr), addStack func(x uintptr), numInts *int, numFloats *int, numStack *int) []any {
 	const is32bit = unsafe.Sizeof(uintptr(0)) == 4
 	switch v.Kind() {
@@ -515,29 +542,10 @@ func addValue(v reflect.Value, keepAlive []any, addInt func(x uintptr), addFloat
 		}
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32:
 		addInt(uintptr(v.Int()))
-	case reflect.Slice:
-		if v.Type().Elem().Kind() != reflect.String {
-			// There is no need to keepAlive this pointer separately because it is kept alive in the args variable
-			addInt(v.Pointer())
-			break
-		}
-		if v.IsNil() {
-			addInt(0)
-			break
-		}
-		// Pass []string as a NULL-terminated char** array.
-		res := make([]*byte, v.Len()+1)
-		for i := range v.Len() {
-			res[i] = strings.CString(v.Index(i).String())
-		}
-		keepAlive = append(keepAlive, res)
-		addInt(uintptr(unsafe.Pointer(&res[0])))
-	case reflect.Array:
-		// C array parameters decay to pointers, so pass a pointer to a copy.
-		tmp := reflect.New(v.Type())
-		tmp.Elem().Set(v)
-		keepAlive = append(keepAlive, tmp)
-		addInt(tmp.Pointer())
+	case reflect.Slice, reflect.Array:
+		var ptr unsafe.Pointer
+		ptr, keepAlive = sliceOrArrayPointer(v, keepAlive)
+		addInt(uintptr(ptr))
 	case reflect.Pointer, reflect.UnsafePointer:
 		// There is no need to keepAlive this pointer separately because it is kept alive in the args variable
 		addInt(v.Pointer())
