@@ -10,11 +10,6 @@ import "reflect"
 // MaxArgs re-exports maxArgs for external tests.
 const MaxArgs = maxArgs
 
-// NumOfIntegerRegisters re-exports numOfIntegerRegisters for external tests.
-func NumOfIntegerRegisters() int {
-	return numOfIntegerRegisters()
-}
-
 // EstimateStackBytes re-exports estimateStackBytes for external tests.
 func EstimateStackBytes(ty reflect.Type) int {
 	return estimateStackBytes(ty)

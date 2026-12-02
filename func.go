@@ -352,32 +352,7 @@ func RegisterFunc(fptr any, cfn uintptr) {
 				}
 			}
 		}
-		for i, v := range args {
-			// Only the last argument is expanded into several C arguments.
-			// Both a declared ...any parameter and a final []any parameter
-			// arrive here as a []any holding those arguments. A []any in any
-			// other position is an ordinary argument that is passed as one value.
-			if i == len(args)-1 {
-				if variadic, ok := reflect.TypeAssert[[]any](args[i]); ok {
-					for _, x := range variadic {
-						keepAlive = addValue(reflect.ValueOf(x), keepAlive, addInt, addFloat, addStack, &numInts, &numFloats, &numStack)
-					}
-					continue
-				}
-			}
-			// Check if we need to start Darwin ARM64 C-style stack packing
-			if runtime.GOARCH == "arm64" && isDarwin && shouldBundleStackArgs(v, numInts, numFloats) {
-				// Collect and separate remaining args into register vs stack
-				stackArgs, newKeepAlive := collectStackArgs(args, i, numInts, numFloats,
-					keepAlive, addInt, addFloat, addStack, &numInts, &numFloats, &numStack)
-				keepAlive = newKeepAlive
-
-				// Bundle stack arguments with C-style packing
-				bundleStackArgs(stackArgs, addStack)
-				break
-			}
-			keepAlive = addValue(v, keepAlive, addInt, addFloat, addStack, &numInts, &numFloats, &numStack)
-		}
+		keepAlive = placeArgs(args, keepAlive, addInt, addFloat, addStack, &numInts, &numFloats, &numStack)
 
 		var syscall *syscallArgs
 		if runtime.GOOS == "windows" && runtime.GOARCH != "arm64" {
@@ -784,45 +759,75 @@ func numOfIntegerRegisters() int {
 	}
 }
 
-// estimateStackBytes estimates stack bytes needed for Darwin ARM64 validation.
-// This is a conservative estimate used only for early error detection.
-func estimateStackBytes(ty reflect.Type) int {
-	var numInts, numFloats int
-	var stackBytes int
-
-	for i := range ty.NumIn() {
-		arg := ty.In(i)
-		size := int(arg.Size())
-		align := arg.Align()
-		switch arg.Kind() {
-		case reflect.String, reflect.Slice, reflect.Array, reflect.Func:
-			// collectStackArgs passes these as one C pointer.
-			size, align = 8, 8
-		case reflect.Struct:
-			if size >= 8 {
-				align = 8
+// placeArgs passes args to the C call through addInt, addFloat and addStack.
+// It returns keepAlive with the values that must outlive the call.
+func placeArgs(args []reflect.Value, keepAlive []any, addInt, addFloat, addStack func(uintptr), numInts, numFloats, numStack *int) []any {
+	for i, v := range args {
+		// Only the last argument is expanded into several C arguments.
+		// Both a declared ...any parameter and a final []any parameter
+		// arrive here as a []any holding those arguments. A []any in any
+		// other position is an ordinary argument that is passed as one value.
+		if i == len(args)-1 {
+			if variadic, ok := reflect.TypeAssert[[]any](args[i]); ok {
+				for _, x := range variadic {
+					keepAlive = addValue(reflect.ValueOf(x), keepAlive, addInt, addFloat, addStack, numInts, numFloats, numStack)
+				}
+				continue
 			}
 		}
+		// Check if we need to start Darwin ARM64 C-style stack packing
+		if runtime.GOARCH == "arm64" && isDarwin && shouldBundleStackArgs(v, *numInts, *numFloats) {
+			// Collect and separate remaining args into register vs stack
+			stackArgs, newKeepAlive := collectStackArgs(args, i, *numInts, *numFloats,
+				keepAlive, addInt, addFloat, addStack, numInts, numFloats, numStack)
+			keepAlive = newKeepAlive
 
-		// Check if this goes to register or stack
-		usesInt := arg.Kind() != reflect.Float32 && arg.Kind() != reflect.Float64
-		if usesInt && numInts < numOfIntegerRegisters() {
+			// Bundle stack arguments with C-style packing
+			bundleStackArgs(stackArgs, addStack)
+			break
+		}
+		keepAlive = addValue(v, keepAlive, addInt, addFloat, addStack, numInts, numFloats, numStack)
+	}
+	return keepAlive
+}
+
+// estimateStackBytes returns the stack bytes a call of type ty uses on Darwin
+// ARM64. It runs placeArgs on zero values, so registers and stack packing
+// follow the same rules as the call. A final []any counts as empty because
+// its length is only known at call time.
+func estimateStackBytes(ty reflect.Type) int {
+	args := make([]reflect.Value, ty.NumIn())
+	for i := range args {
+		arg := ty.In(i)
+		switch arg.Kind() {
+		case reflect.String, reflect.Func:
+			// Both are passed as one C pointer. A placeholder avoids
+			// allocating a C string or registering a callback.
+			args[i] = reflect.Zero(reflect.TypeFor[uintptr]())
+		default:
+			args[i] = reflect.Zero(arg)
+		}
+	}
+
+	floatArgRegs := numOfFloatRegisters()
+	var numInts, numFloats, numStack int
+	addStack := func(uintptr) { numStack++ }
+	addInt := func(x uintptr) {
+		if numInts >= numOfIntegerRegisters() {
+			addStack(x)
+		} else {
 			numInts++
-		} else if !usesInt && numFloats < numOfFloatRegisters() {
+		}
+	}
+	addFloat := func(x uintptr) {
+		if numFloats < floatArgRegs {
 			numFloats++
 		} else {
-			// Align each argument as bundleStackArgs does.
-			if rem := stackBytes % align; rem != 0 {
-				stackBytes += align - rem
-			}
-			stackBytes += size
+			addStack(x)
 		}
 	}
-	// Round total to 8-byte boundary
-	if stackBytes > 0 && stackBytes%align8ByteSize != 0 {
-		stackBytes = int(roundUpTo8(uintptr(stackBytes)))
-	}
-	return stackBytes
+	placeArgs(args, nil, addInt, addFloat, addStack, &numInts, &numFloats, &numStack)
+	return numStack * 8
 }
 
 func isARMPaddingNeeded(ty reflect.Type, numInts, numStack int) bool {
