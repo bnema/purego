@@ -14,6 +14,15 @@ import (
 	"bnema.dev/purego/internal/strings"
 )
 
+const (
+	align8ByteMask = 7 // Mask for 8-byte alignment: (val + 7) &^ 7
+	align8ByteSize = 8 // 8-byte alignment boundary
+)
+
+func roundUpTo8(val uintptr) uintptr {
+	return (val + align8ByteMask) &^ align8ByteMask
+}
+
 // structReturnInMemory always reports false on arm64: a struct returned in
 // memory is passed through the dedicated indirect result register (R8), not as
 // an ordinary integer argument, so it is handled separately.

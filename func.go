@@ -17,11 +17,6 @@ import (
 	"bnema.dev/purego/internal/strings"
 )
 
-const (
-	align8ByteMask = 7 // Mask for 8-byte alignment: (val + 7) &^ 7
-	align8ByteSize = 8 // 8-byte alignment boundary
-)
-
 func isARMSoftFloat() bool {
 	return runtime.GOARCH == "arm" && *(*uint8)(unsafe.Pointer(&runtime_goarmsoftfp)) != 0
 }
@@ -715,10 +710,6 @@ func ensureCallbackStructSupported() {
 // iOS (GOOS=ios) shares it with macOS (GOOS=darwin).
 const isDarwin = runtime.GOOS == "darwin" || runtime.GOOS == "ios"
 
-func roundUpTo8(val uintptr) uintptr {
-	return (val + align8ByteMask) &^ align8ByteMask
-}
-
 func numOfFloatRegisters() int {
 	switch runtime.GOARCH {
 	case "amd64", "arm64", "loong64", "ppc64le", "riscv64":
@@ -800,9 +791,10 @@ func estimateStackBytes(ty reflect.Type) int {
 	for i := range args {
 		arg := ty.In(i)
 		switch arg.Kind() {
-		case reflect.String, reflect.Func:
-			// Both are passed as one C pointer. A placeholder avoids
-			// allocating a C string or registering a callback.
+		case reflect.String, reflect.Func, reflect.Array:
+			// These are passed as one C pointer. A placeholder avoids
+			// allocating a C string, registering a callback, or copying
+			// the array.
 			args[i] = reflect.Zero(reflect.TypeFor[uintptr]())
 		default:
 			args[i] = reflect.Zero(arg)
