@@ -108,9 +108,9 @@ func NewCallbackFnPtr(fnPtr any) uintptr {
 	}
 	addr := compileCallback(val.Elem().Interface())
 	cbs.lock.Lock()
-	cbs.knownFnPtr[val.Pointer()] = addr
+	cbs.knownFnPtr[val.UnsafePointer()] = addr
 	if idx, ok := cbs.knownIdx[addr]; ok {
-		cbs.fnPtrKeys[idx] = val.Pointer()
+		cbs.fnPtrKeys[idx] = val.UnsafePointer()
 		recordCallbackLedger("fnptr-bind", idx, addr, val.Pointer(), val.Elem(), false, "")
 	}
 	cbs.lock.Unlock()
@@ -128,15 +128,15 @@ func UnrefCallback(cb uintptr) error {
 	}
 	val := cbs.funcs[idx]
 	key := cbs.fnPtrKeys[idx]
-	if key != 0 {
+	if key != nil {
 		delete(cbs.knownFnPtr, key)
-		cbs.fnPtrKeys[idx] = 0
+		cbs.fnPtrKeys[idx] = nil
 	}
 	delete(cbs.knownIdx, cb)
 	cbs.holes[idx] = struct{}{}
 	cbs.funcs[idx] = reflect.Value{}
 	cbs.fast[idx] = nil
-	recordCallbackLedger("release", idx, cb, key, val, false, "")
+	recordCallbackLedger("release", idx, cb, uintptr(key), val, false, "")
 	return nil
 }
 
@@ -151,21 +151,21 @@ func UnrefCallbackFnPtr(fnPtr any) error {
 	}
 	cbs.lock.Lock()
 	defer cbs.lock.Unlock()
-	addr, ok := cbs.knownFnPtr[val.Pointer()]
+	addr, ok := cbs.knownFnPtr[val.UnsafePointer()]
 	if !ok {
 		recordCallbackLedger("release-fnptr-miss", -1, 0, val.Pointer(), val.Elem(), false, "callback not found")
 		return errors.New("callback not found")
 	}
 	idx, ok := cbs.knownIdx[addr]
 	if !ok {
-		delete(cbs.knownFnPtr, val.Pointer())
+		delete(cbs.knownFnPtr, val.UnsafePointer())
 		recordCallbackLedger("release-fnptr-miss", -1, addr, val.Pointer(), val.Elem(), false, "callback not found")
 		return errors.New("callback not found")
 	}
 	callbackVal := cbs.funcs[idx]
-	delete(cbs.knownFnPtr, val.Pointer())
+	delete(cbs.knownFnPtr, val.UnsafePointer())
 	delete(cbs.knownIdx, addr)
-	cbs.fnPtrKeys[idx] = 0
+	cbs.fnPtrKeys[idx] = nil
 	cbs.holes[idx] = struct{}{}
 	cbs.funcs[idx] = reflect.Value{}
 	recordCallbackLedger("release-fnptr", idx, addr, val.Pointer(), callbackVal, false, "")
@@ -183,19 +183,19 @@ var cbs = struct {
 	funcs      [maxCB]reflect.Value               // the saved callbacks
 	fast       [maxCB]func(*CallbackArgs) uintptr // integer-only callbacks
 	knownIdx   map[uintptr]int                    // callback address -> slot index
-	knownFnPtr map[uintptr]uintptr                // function pointer variable address -> callback address
-	fnPtrKeys  [maxCB]uintptr                     // slot index -> function pointer variable address
+	knownFnPtr map[unsafe.Pointer]uintptr         // function pointer variable -> callback address; keeps the variable alive so its address is not reused
+	fnPtrKeys  [maxCB]unsafe.Pointer              // slot index -> function pointer variable
 	ledgerSeq  uint64                             // monotonic callback ledger event sequence
 }{
 	holes:      make(map[int]struct{}),
 	knownIdx:   make(map[uintptr]int, maxCB),
-	knownFnPtr: make(map[uintptr]uintptr, maxCB),
+	knownFnPtr: make(map[unsafe.Pointer]uintptr, maxCB),
 }
 
 func getCallbackByFnPtr(val reflect.Value) (uintptr, int, bool) {
 	cbs.lock.RLock()
 	defer cbs.lock.RUnlock()
-	addr, ok := cbs.knownFnPtr[val.Pointer()]
+	addr, ok := cbs.knownFnPtr[val.UnsafePointer()]
 	if !ok {
 		return 0, -1, false
 	}

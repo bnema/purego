@@ -81,7 +81,7 @@ func NewCallbackFnPtr(fnPtr any) uintptr {
 	}
 	addr := NewCallback(val.Elem().Interface())
 	cbs.lock.Lock()
-	cbs.knownFnPtr[val.Pointer()] = addr
+	cbs.knownFnPtr[val.UnsafePointer()] = addr
 	cbs.lock.Unlock()
 	return addr
 }
@@ -110,16 +110,17 @@ func UnrefCallbackFnPtr(fnPtr any) error {
 const maxCB = 1024
 
 var cbs = struct {
-	lock       sync.RWMutex
-	knownFnPtr map[uintptr]uintptr
+	lock sync.RWMutex
+	// knownFnPtr keeps each function variable alive so its address is not reused.
+	knownFnPtr map[unsafe.Pointer]uintptr
 }{
-	knownFnPtr: make(map[uintptr]uintptr, maxCB),
+	knownFnPtr: make(map[unsafe.Pointer]uintptr, maxCB),
 }
 
 func getCallbackByFnPtr(val reflect.Value) (uintptr, bool) {
 	cbs.lock.RLock()
 	defer cbs.lock.RUnlock()
-	addr, ok := cbs.knownFnPtr[val.Pointer()]
+	addr, ok := cbs.knownFnPtr[val.UnsafePointer()]
 	return addr, ok
 }
 
